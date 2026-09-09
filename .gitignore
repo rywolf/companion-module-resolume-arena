@@ -1,4 +1,5 @@
 /pkg
 /pkg.tgz
+*.tgz
 node_modules/
 yarn-error.log
