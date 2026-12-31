@@ -1,4 +1,5 @@
 import { Fields } from './setup.js'
+import { MAX_STROBE_RATE } from './lights.js'
 
 /**
  * INTERNAL: Get the available actions.
@@ -183,6 +184,59 @@ export function updateActions() {
 
 				this.sendCommand(`/composition/layers/${options.layerP}/clips/${this.layerPos[options.layerP]}/connect`, arg)
 			},
+		},
+		lightBrightness: {
+			name: 'Light Brightness',
+			options: [
+				Fields.Layer(),
+				{
+					type: 'number',
+					label: 'Brightness (%)',
+					id: 'brightness',
+					min: 0,
+					max: 100,
+					default: 100,
+					required: true,
+					range: true,
+				},
+			],
+			callback: ({ options }) => this.lights.setBrightness(options.layer, options.brightness),
+		},
+		lightBlackout: {
+			name: 'Light Blackout',
+			options: [Fields.Layer()],
+			callback: ({ options }) => this.lights.blackout(options.layer),
+		},
+		lightRestore: {
+			name: 'Light Restore',
+			options: [Fields.Layer()],
+			callback: ({ options }) => this.lights.restore(options.layer),
+		},
+		lightStrobeStart: {
+			name: 'Light Strobe Start',
+			options: [
+				Fields.Layer(),
+				{
+					type: 'number',
+					label: `Flashes per second (max ${MAX_STROBE_RATE})`,
+					id: 'rate',
+					min: 0.5,
+					max: MAX_STROBE_RATE,
+					step: 0.5,
+					default: 2,
+					required: true,
+				},
+			],
+			callback: ({ options }) => {
+				if (!this.lights.startStrobe(options.layer, options.rate)) {
+					this.log('info', `Strobe not started on layer ${options.layer}: blacked out or invalid rate`)
+				}
+			},
+		},
+		lightStrobeStop: {
+			name: 'Light Strobe Stop',
+			options: [Fields.Layer()],
+			callback: ({ options }) => this.lights.stopStrobe(options.layer),
 		},
 		custom: {
 			name: 'Custom OSC Command',

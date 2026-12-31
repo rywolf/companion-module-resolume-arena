@@ -1,5 +1,7 @@
 import { InstanceBase, Regex, runEntrypoint } from '@companion-module/base'
 import { updateActions } from './actions.js'
+import { Lights } from './lights.js'
+import { getLightPresets } from './presets.js'
 import { upgrade_v1_0_4 } from './upgrades.js'
 
 /**
@@ -19,6 +21,7 @@ class ResolumeArenaInstance extends InstanceBase {
 		super(internal)
 
 		this.updateActions = updateActions.bind(this)
+		this.lights = new Lights((path, arg) => this.sendCommand(path, arg))
 	}
 
 	/**
@@ -28,7 +31,10 @@ class ResolumeArenaInstance extends InstanceBase {
 	 * @access public
 	 */
 	async configUpdated(config) {
+		// Before the target changes, so the old one isn't left dark mid-flash
+		this.lights.stopAll()
 		this.config = config
+		this.updatePresets()
 	}
 
 	/**
@@ -37,6 +43,7 @@ class ResolumeArenaInstance extends InstanceBase {
 	 * @access public
 	 */
 	async destroy() {
+		this.lights.stopAll()
 		this.log('debug', 'destroy', this.id)
 	}
 
@@ -64,6 +71,16 @@ class ResolumeArenaInstance extends InstanceBase {
 				default: '7000',
 				regex: Regex.PORT,
 			},
+			{
+				type: 'number',
+				id: 'lightsLayer',
+				label: 'Lights Layer',
+				tooltip: 'The layer that drives your lights, used by the ready-made Lights buttons',
+				width: 4,
+				min: 1,
+				max: 100,
+				default: 1,
+			},
 		]
 	}
 
@@ -81,8 +98,18 @@ class ResolumeArenaInstance extends InstanceBase {
 		this.layerPos = []
 
 		this.updateActions()
+		this.updatePresets()
 
 		this.updateStatus('ok')
+	}
+
+	/**
+	 * Publish the ready-made buttons.
+	 *
+	 * @access protected
+	 */
+	updatePresets() {
+		this.setPresetDefinitions(getLightPresets(this.config.lightsLayer ?? 1))
 	}
 
 	/**
